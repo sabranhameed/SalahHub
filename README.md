@@ -8,7 +8,7 @@ Adhan, prayer reminders and Quran on your HomePod, run from your Mac mini and co
 - **A reminder chime** a set number of minutes before each prayer (10 by default).
 - **Scheduled Quran**, for example Surah Al-Kahf on Friday mornings. It can play a file or an Apple Music playlist.
 - **An iPhone control page** that shows today's times and a countdown. From it you can turn the adhan on or off for each prayer, set the volumes, test the adhan, stop playback, pause for 3 hours, play Quran, and see the week ahead.
-- **Akram Jomaa's own prayer times**, downloaded automatically twice a day, with iqama times shown. Times are estimated when the masjid's own times aren't available yet.
+- **Your masjid's own prayer times or your city's**: pick your masjid (about 1,800 in the US, UK and Canada) and its published adhan and iqama times are downloaded twice a day. Anywhere else in the world, pick your city and times are calculated, or upload your masjid's timetable.
 
 ## Install (on the Mac mini, about 5 minutes)
 
@@ -22,7 +22,8 @@ Adhan, prayer reminders and Quran on your HomePod, run from your Mac mini and co
    If macOS asks to install the **Command Line Tools**, click Install. Run `./install.sh` again when it finishes.
 3. When macOS asks whether **python3** (or caffeinate) may control **Music**, click **OK**. If the firewall asks about incoming connections, click **Allow**.
 4. The installer prints an address like `http://Your-Mac-mini.local:8787` and a 4-digit **PIN**. Open that address in Safari on your iPhone (on the same Wi-Fi), enter the PIN, then tap **Share → Add to Home Screen**.
-5. On the iPhone page, go to **Speaker & volume** and turn on each HomePod or AirPlay speaker that should play. If you turn on more than one, they play at the same time.
+5. On the iPhone page, **choose your masjid or your city** (see below).
+6. Go to **Speaker & volume** and turn on each HomePod or AirPlay speaker that should play. If you turn on more than one, they play at the same time.
 
 Salah Hub then runs in the background and starts by itself whenever the Mac mini starts. It also keeps the Mac from going to sleep when idle.
 
@@ -51,19 +52,17 @@ Put your audio files in `~/SalahHub/media`:
 
 Until you add `adhan.mp3`, the chime plays at prayer times so you can still check everything works. Files you play are added to a playlist named **Salah Hub** in the Music app.
 
-## Akram Jomaa's own times (downloaded automatically)
+## Choose your masjid or city
 
-Twice a day, Salah Hub downloads Akram Jomaa Islamic Center's published adhan and iqama times from its page on the Pillars app:
-https://thepillarsapp.com/mosques/ca/calgary/akram-jomaa-islamic-center/
+The first time you open the iPhone page, it asks where prayer times should come from. You can change it any time under **Prayer times → Change**.
 
-- Every day it downloads is saved in `timetable.csv` and kept, even after it drops off that page.
-- The iPhone page shows the iqama time under each prayer.
-- If the download fails (no internet, or the page changes), Salah Hub keeps using the days it already has. After those run out, it **estimates** times the way the masjid's winter timetable works: Fajr 90 minutes before sunrise, Isha 90 minutes after Maghrib, Dhuhr and Asr calculated. In December 2026 these estimates matched the masjid to within a minute. They may drift in summer, so check the **Masjid times** section now and then. It shows when the last download happened and how far ahead the times go.
-- You can tap **Update masjid times now** to download straight away, or turn automatic downloads off.
+- **My masjid:** search by masjid name or city and tap **Choose**. Salah Hub gets that masjid's own published adhan and iqama times from its page on the Pillars app (thepillarsapp.com) and checks for new days twice a day. Every day it downloads is kept, even after it drops off that page. The directory covers about 1,800 masjids in the US, UK and Canada.
+- **My city:** for anywhere in the world. Search for your city and Salah Hub calculates the times on the Mac. It picks the calculation method usually used in that country, for example ISNA in North America, Muslim World League in the UK, Karachi with Hanafi Asr in Pakistan, or Umm al-Qura in Saudi Arabia. You can change the method and Asr, and add or subtract minutes for each prayer to match your masjid. City search uses Open-Meteo's free place search.
+- **Own timetable:** first choose your city (for the time zone), then upload your masjid's timetable as a CSV file from your iPhone. Use the same columns as `timetable.example.csv`: `date,fajr,sunrise,dhuhr,asr,maghrib,isha`, with dates like `2027-01-31` and times like `05:42` or `5:42 PM`. You can also add `fajr_iqama`, `dhuhr_iqama` and so on to show iqama times.
 
-The adhan plays at the masjid's **adhan** time, not at iqama.
+**Days the timetable doesn't cover yet** are estimated. With a masjid or your own timetable, Salah Hub compares the published times with every calculation method and both Asr times, and uses whichever matches best, with small corrections for each prayer. In testing, the estimates matched masjids in Calgary, London, New York and Maryland to within about 1.5 minutes. The iPhone page shows which settings it chose and how closely they match.
 
-If you ever have the masjid's full timetable instead, you can save it as `~/SalahHub/timetable.csv` with the same columns as `timetable.example.csv`.
+The adhan plays at the **adhan** time, not at iqama.
 
 ## Useful commands (Terminal on the Mac mini)
 
@@ -82,17 +81,19 @@ tail -n 50 ~/SalahHub/logs/salahhub.log
 
 Most settings can be changed from the iPhone page. A few are only in `~/SalahHub/config.json`:
 
-- `method` (for estimated days only): `fixed90` (default, matches the masjid's winter pattern), `isna`, `mwl`, `karachi`, `makkah`, `egypt` or `fcna13`
-- `masjid_sync`: `enabled`, `url` and `every_hours` for the masjid download
+- `source`, `masjid` and `location`: set by the iPhone page when you choose your masjid or city
+- `method`: `isna`, `mwl`, `egypt`, `karachi`, `makkah`, `dubai`, `kuwait`, `qatar`, `singapore`, `turkey`, `france`, `russia`, `fcna13` or `fixed90` (Fajr and Isha 90 minutes from sunrise and sunset)
+- `auto_tune`: match the estimates to your masjid's timetable (default on)
+- `masjid_sync`: `enabled` and `every_hours` for the masjid download
 - `asr`: `standard` or `hanafi`
-- `high_lat`: how Fajr and Isha are handled in Calgary's summer: `angle_based` (default), `one_seventh`, `middle_of_night` or `none`
+- `high_lat`: how Fajr and Isha are handled at high latitudes in summer: `angle_based` (default), `one_seventh`, `middle_of_night` or `none`
 - `wake`: `enabled` and `lead_minutes` (how many minutes before each event to wake the Mac; default 3)
 - `pin`: the iPhone page PIN. Set it to `""` to turn the PIN off.
 - `port`: the web page port (default 8787)
 
 ## Privacy
 
-Everything runs on your Mac mini and your home Wi-Fi. The only thing it fetches from the internet is the masjid's public timetable page, twice a day. No account is needed, and nothing about you is sent. The iPhone page only works on your home network and is protected by the PIN. Audio goes to the HomePod over AirPlay through Apple's Music app.
+Everything runs on your Mac mini and your home Wi-Fi. It only goes online to download your masjid's public timetable page (twice a day), to look up places and time zones when you search during setup, and to fetch the public masjid directory once a week. No account is needed, and nothing about you is sent. The iPhone page only works on your home network and is protected by the PIN. Audio goes to the HomePod over AirPlay through Apple's Music app.
 
 ## Troubleshooting
 

@@ -1,7 +1,7 @@
 """Downloads the masjid's published prayer times into timetable.csv.
 
-Reads the Akram Jomaa Islamic Center page on Pillars, which publishes the
-masjid's own start (athan) and jamaat (iqama) times a few weeks at a time.
+Reads the masjid's page on Pillars (thepillarsapp.com/mosques/...), which publishes
+the masjid's own start (athan) and jamaat (iqama) times a few weeks at a time.
 Each sync merges new days into timetable.csv, so days already saved are kept
 even after they drop off the page. If a sync fails, Salah Hub keeps using the
 days it already has, then its calculated times.

@@ -2,6 +2,8 @@
 config.json
 state.json
 timetable.csv
+timetable.csv.*
+masjid_directory.json
 logs/
 __pycache__/
 *.pyc

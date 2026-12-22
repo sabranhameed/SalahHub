@@ -96,6 +96,16 @@
   #pin .box { text-align: center; padding: 24px; }
   #pin input { font-size: 28px; text-align: center; letter-spacing: .3em; width: 180px; margin: 16px 0; }
   .warnings .row { color: var(--gold); font-weight: 500; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
+    margin: 12px 16px 4px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line); }
+  .seg button { border: 0; background: transparent; padding: 9px 4px; font-size: 14px; border-radius: 9px; }
+  .seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); color: var(--accent); }
+  .pane { display: none; } .pane.on { display: block; }
+  input[type=search] { font: inherit; width: 100%; padding: 11px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .result { cursor: pointer; } .result:active { background: var(--soft); }
+  .result .go { color: var(--accent); font-weight: 600; font-size: 14px; }
+  .busy { opacity: .5; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -115,9 +125,48 @@
 </div>
 
 <main>
+  <div id="setupWrap" style="display:none">
+    <h2 id="setupTitle">Set up prayer times</h2>
+    <div class="card" id="setupCard">
+      <div class="seg">
+        <button data-pane="masjid" onclick="pane('masjid')">My masjid</button>
+        <button data-pane="city" onclick="pane('city')">My city</button>
+        <button data-pane="timetable" onclick="pane('timetable')">Own timetable</button>
+      </div>
+      <div class="pane" id="pane-masjid">
+        <div class="stack"><input type="search" id="qMasjid" placeholder="Masjid name or city"
+          autocomplete="off" oninput="searchSoon('masjid')"></div>
+        <div id="resMasjid"></div>
+        <p class="note" style="margin:0 16px 14px">Uses the masjid's own published adhan and iqama times. Covers about 1,800 masjids in the US, UK and Canada. Not listed? Use <b>My city</b>.</p>
+      </div>
+      <div class="pane" id="pane-city">
+        <div class="stack"><input type="search" id="qCity" placeholder="City, anywhere in the world"
+          autocomplete="off" oninput="searchSoon('city')"></div>
+        <div id="resCity"></div>
+        <p class="note" style="margin:0 16px 14px">Times are calculated for your city with the method usually used in that country. You can change the method afterwards.</p>
+      </div>
+      <div class="pane" id="pane-timetable">
+        <div id="ttNeedCity" class="stack"><b>First choose your city</b> on the <b>My city</b> tab, so Salah Hub knows your time zone. Then come back here.</div>
+        <div id="ttForm">
+          <div class="stack"><label>Name <span>optional</span></label>
+            <input type="text" id="ttName" placeholder="e.g. My masjid's 2027 timetable" style="width:100%"></div>
+          <div class="stack"><label>Timetable file (.csv)</label>
+            <input type="file" id="ttFile" accept=".csv,text/csv,text/plain"></div>
+          <div class="stack"><button class="primary" style="width:100%" onclick="uploadTimetable()">Use this timetable</button></div>
+        </div>
+        <p class="note" style="margin:0 16px 14px">One row per day: <b>date,fajr,sunrise,dhuhr,asr,maghrib,isha</b>, with dates like 2027-01-31 and times like 05:42 or 5:42 PM. <a href="/timetable.example.csv" style="color:var(--accent)">See an example</a>.</p>
+      </div>
+    </div>
+    <div class="actions" id="setupCancel" style="margin-top:10px;display:none">
+      <button class="full" onclick="closeSetup()">Cancel</button>
+    </div>
+  </div>
+
+  <div class="needs-ready">
   <h2>Today</h2>
   <div class="card" id="times"></div>
   <p class="note">Switches turn the adhan on or off for each prayer.</p>
+  </div>
 
   <h2>Quick actions</h2>
   <div class="actions">
@@ -133,8 +182,10 @@
     <div class="card warnings" id="warnings"></div>
   </div>
 
+  <div class="needs-ready">
   <h2>Coming up today</h2>
   <div class="card" id="events"></div>
+  </div>
 
   <h2>Quran</h2>
   <div class="card" id="quranFiles"></div>
@@ -181,22 +232,38 @@
   </div>
   <p class="note">If the Mac mini is put to sleep, it wakes itself 3 minutes before each adhan, reminder and scheduled recitation.</p>
 
-  <h2>Masjid times</h2>
+  <div class="needs-ready">
+  <h2>Prayer times</h2>
   <div class="card">
-    <div class="row"><div class="name">Download from the masjid automatically
-      <div class="sub" id="syncStatus"></div></div>
-      <label class="switch"><input type="checkbox" id="syncOn"><span class="slider"></span></label></div>
-    <div class="stack"><button style="width:100%" onclick="syncNow()">Update masjid times now</button></div>
+    <div class="row"><div class="name"><span id="srcName"></span><div class="sub" id="srcPlace"></div></div>
+      <button class="small" onclick="openSetup()">Change</button></div>
+    <div id="srcMasjid">
+      <div class="row"><div class="name">Download the masjid's times automatically
+        <div class="sub" id="syncStatus"></div></div>
+        <label class="switch"><input type="checkbox" id="syncOn"><span class="slider"></span></label></div>
+      <div class="stack"><button style="width:100%" onclick="syncNow()">Update masjid times now</button></div>
+    </div>
+    <div id="srcCalc">
+      <div class="stack"><label>Calculation method</label>
+        <select id="method" style="width:100%" onchange="saveSettings({method:this.value})"></select></div>
+      <div class="stack"><label>Asr</label>
+        <select id="asr" style="width:100%" onchange="saveSettings({asr:this.value})">
+          <option value="standard">Standard (Shafi'i, Maliki, Hanbali)</option>
+          <option value="hanafi">Hanafi</option></select></div>
+    </div>
   </div>
   <p class="note" id="sourceNote"></p>
 
-  <h2>Fine-tune estimated times</h2>
-  <div class="card" id="offsets"></div>
-  <p class="note">Only used on days the masjid's own times aren't available yet.</p>
+  <div id="offsetsWrap">
+    <h2>Fine-tune times</h2>
+    <div class="card" id="offsets"></div>
+    <p class="note">Add or subtract minutes so each prayer matches your masjid.</p>
+  </div>
 
   <h2>This week</h2>
   <div class="card"><table id="week"></table></div>
-  <p class="note">* Estimated: the masjid hasn't published that day yet.</p>
+  <p class="note" id="weekNote"></p>
+  </div>
 
   <p class="note" id="footer" style="text-align:center;margin-top:24px"></p>
 </main>
@@ -247,14 +314,38 @@ async function refresh() {
   try { S = await api("/api/state"); } catch (e) { return; }
   render();
 }
+let setupOpen = false;
 function render() {
-  document.getElementById("masjid").textContent = (S.masjid || "Salah Hub") + " · " + S.location;
+  const su = S.setup || {};
+  const showSetup = !su.ready || setupOpen;
+  document.getElementById("setupWrap").style.display = showSetup ? "" : "none";
+  document.getElementById("setupCancel").style.display = su.ready ? "" : "none";
+  document.getElementById("setupTitle").textContent = su.ready ? "Change prayer times" : "Set up prayer times";
+  document.querySelectorAll(".needs-ready").forEach(el => el.style.display = su.ready ? "" : "none");
+  if (!document.querySelector(".seg button.on")) pane(su.source && su.source !== "" ? su.source : "masjid");
+  const hasCity = su.location && su.location.lat !== null && su.location.lat !== undefined;
+  document.getElementById("ttNeedCity").style.display = hasCity ? "none" : "";
+  document.getElementById("ttForm").style.display = hasCity ? "" : "none";
+  if (!su.ready) {
+    document.getElementById("masjid").textContent = "Salah Hub";
+    document.getElementById("nextLabel").textContent = "Welcome";
+    document.getElementById("nextName").textContent = "Choose your masjid";
+    document.getElementById("countdown").textContent = "or your city, below";
+    document.getElementById("badges").innerHTML = "";
+    nextAt = null;
+    renderCommon();
+    return;
+  }
+  document.getElementById("nextLabel").textContent = "Next prayer";
+  document.getElementById("masjid").textContent = [S.masjid, S.location].filter(Boolean).join(" · ") || "Salah Hub";
   if (S.next_prayer) {
     document.getElementById("nextName").textContent = S.next_prayer.name + " · " + hhmm(S.next_prayer.at);
     nextAt = new Date(S.next_prayer.at);
   }
   const b = [];
-  b.push(S.source === "masjid" ? "Masjid times" : "Estimated times (masjid times not downloaded yet)");
+  b.push(S.source === "masjid" ? (su.source === "timetable" ? "Your timetable" : "Masjid times")
+    : su.source === "city" ? "Calculated · " + (su.methods[su.method] || su.method)
+    : "Estimated times (timetable doesn't cover today)");
   b.push(S.speakers.length ? "🔊 " + S.speakers.join(", ") : "No HomePod selected");
   if (S.paused) b.push("⏸ Paused");
   document.getElementById("badges").innerHTML = b.map((x, i) =>
@@ -276,6 +367,10 @@ function render() {
     `<div class="row"><div class="name">${esc(e.label)}</div><div class="time">${hhmm(e.at)}</div></div>`).join("")
     : `<div class="row"><div class="name sub">Nothing else today</div></div>`;
 
+  renderSource(su);
+  renderCommon();
+}
+function renderCommon() {
   for (const k of ["adhan","fajr","reminder","quran"]) {
     const el = document.querySelector(`[data-vol="${k}"]`);
     if (document.activeElement !== el) el.value = S.volumes[k];
@@ -296,19 +391,12 @@ function render() {
     : !ws.at ? "Setting up…"
     : ws.ok ? (ws.next ? "Next wake " + wakeText(ws.next) : "No wakes needed right now")
     : ws.message;
-  const sy = S.sync || {};
-  document.getElementById("syncOn").checked = !!S.sync_enabled;
-  document.getElementById("syncStatus").textContent = !sy.at ? "Not downloaded yet"
-    : (sy.ok ? "Updated " + new Date(sy.at).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})
-             : "Last try failed: " + sy.message) + (sy.through ? " · times through " + new Date(sy.through + "T12:00:00").toLocaleDateString([], {month:"short", day:"numeric"}) : "");
-  document.getElementById("sourceNote").textContent = S.source === "masjid"
-    ? `Today uses ${S.masjid}'s own adhan times. Salah Hub checks for new days twice a day and keeps every day it has downloaded.`
-    : `Today's times are estimated (Fajr 90 min before sunrise, Isha 90 min after Maghrib, like the masjid's winter timetable) until the masjid's own times are downloaded.`;
 
   const w = [];
   if (!S.files.adhan) w.push("Add your adhan recording as media/adhan.mp3 (the chime plays until then).");
   if (!S.files.fajr) w.push("Optional: add a Fajr adhan as media/adhan_fajr.mp3 (otherwise the regular adhan plays).");
   if (!S.speakers.length) w.push("Choose your HomePod(s) under Speaker & volume.");
+  if (S.setup && !S.setup.ready) w.unshift("Choose your masjid or city at the top of this page.");
   renderSpeakers();
   if (S.dry_run) w.push("Demo mode: no Music app found, so nothing will actually play.");
   if (S.last_event && !S.last_event.ok) w.push("Last event failed: " + S.last_event.label + " — " + S.last_event.message);
@@ -321,6 +409,80 @@ function render() {
   const le = S.last_event;
   document.getElementById("footer").textContent = le ? `Last: ${le.label} at ${hhmm(le.at)}` : "Salah Hub is running";
 }
+function renderSource(su) {
+  const m = su.masjid || {}, src = su.source;
+  document.getElementById("srcName").textContent =
+    src === "masjid" ? m.name : src === "timetable" ? (m.name || "My timetable") : (su.location.name || "My city");
+  document.getElementById("srcPlace").textContent =
+    src === "masjid" ? (m.place || "") : src === "timetable" ? `Your own timetable · ${S.timetable_days} days` : "Calculated times";
+  document.getElementById("srcMasjid").style.display = src === "masjid" ? "" : "none";
+  document.getElementById("srcCalc").style.display = src === "city" ? "" : "none";
+  document.getElementById("offsetsWrap").style.display = src === "city" ? "" : "none";
+  const ms = document.getElementById("method");
+  if (ms.options.length !== Object.keys(su.methods).length)
+    ms.innerHTML = Object.entries(su.methods).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  ms.value = su.method; document.getElementById("asr").value = su.asr;
+
+  const sy = S.sync || {};
+  document.getElementById("syncOn").checked = !!S.sync_enabled;
+  document.getElementById("syncStatus").textContent = !sy.at ? "Not downloaded yet"
+    : (sy.ok ? "Updated " + new Date(sy.at).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})
+             : "Last try failed: " + sy.message) + (sy.through ? " · times through " + new Date(sy.through + "T12:00:00").toLocaleDateString([], {month:"short", day:"numeric"}) : "");
+  const tu = su.tuned || {};
+  const tuned = tu.method ? ` Days it hasn't published yet are estimated with settings matched to its timetable (${su.methods[tu.method] || tu.method}, ${tu.asr === "hanafi" ? "Hanafi" : "Standard"} Asr, within about ${Math.max(1, Math.round(tu.error))} min).` : "";
+  document.getElementById("sourceNote").textContent =
+    src === "masjid" ? `Prayer times are ${m.name}'s own published adhan times, downloaded twice a day.` + tuned
+    : src === "timetable" ? "Prayer times come from your uploaded timetable." + tuned
+    : `Calculated for ${su.location.name}. If your masjid's times differ, adjust them under Fine-tune times.`;
+  document.getElementById("weekNote").textContent = src === "city" ? "" : "* Estimated: not in the timetable yet.";
+}
+
+function pane(name) {
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.pane === name));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + name));
+}
+function openSetup() { setupOpen = true; render(); window.scrollTo({top: 0, behavior: "smooth"}); }
+function closeSetup() { setupOpen = false; render(); }
+let searchTimer = null, lastResults = {};
+function searchSoon(kind) { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(kind), 350); }
+async function runSearch(kind) {
+  const q = document.getElementById(kind === "masjid" ? "qMasjid" : "qCity").value.trim();
+  const box = document.getElementById(kind === "masjid" ? "resMasjid" : "resCity");
+  if (q.length < 2) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="row"><div class="name sub">Searching…</div></div>`;
+  try {
+    const res = await api(`/api/search/${kind}?q=` + encodeURIComponent(q));
+    lastResults[kind] = res;
+    box.innerHTML = res.length ? res.map((r, i) => `
+      <div class="row result" onclick="pick('${kind}', ${i})"><div class="name">${esc(r.name)}
+        <div class="sub">${esc(r.place)}</div></div><span class="go">Choose</span></div>`).join("")
+      : `<div class="row"><div class="name sub">${kind === "masjid" ? "No masjid found. Try the city name, or use My city." : "No place found. Try another spelling."}</div></div>`;
+  } catch (e) { box.innerHTML = `<div class="row"><div class="name sub">${esc(e.message)}</div></div>`; }
+}
+async function pick(kind, i) {
+  const r = lastResults[kind][i];
+  const card = document.getElementById("setupCard");
+  card.classList.add("busy"); toast(kind === "masjid" ? "Getting " + r.name + "'s times…" : "Setting up " + r.name + "…");
+  try {
+    S = await api("/api/setup", kind === "masjid" ? {source: "masjid", url: r.url} : {source: "city", city: r});
+    setupOpen = false; render(); loadExtras(); window.scrollTo({top: 0, behavior: "smooth"});
+    toast("Prayer times set for " + (kind === "masjid" ? r.name : r.place));
+  } catch (e) { toast(e.message); }
+  card.classList.remove("busy");
+}
+async function uploadTimetable() {
+  const f = document.getElementById("ttFile").files[0];
+  if (!f) { toast("Choose your timetable file first"); return; }
+  if (f.size > 2000000) { toast("That file is too large"); return; }
+  const text = await f.text();
+  const card = document.getElementById("setupCard"); card.classList.add("busy");
+  try {
+    S = await api("/api/setup", {source: "timetable", csv: text, name: document.getElementById("ttName").value.trim()});
+    setupOpen = false; render(); loadExtras(); toast("Timetable loaded");
+  } catch (e) { toast(e.message); }
+  card.classList.remove("busy");
+}
+
 function tickCountdown() {
   if (!nextAt) return;
   let s = Math.max(0, Math.floor((nextAt - Date.now()) / 1000));
@@ -378,7 +540,7 @@ async function loadExtras() {
     document.getElementById("week").innerHTML = "<tr><th>Day</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>" +
       week.map(d => {
         const day = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, {weekday:"short", day:"numeric"});
-        return `<tr><td>${day}${d.source === "masjid" ? "" : " *"}</td>${PRAYERS.map(p => `<td>${hhmm24(d.times[p]).replace(" AM","a").replace(" PM","p")}</td>`).join("")}</tr>`;
+        return `<tr><td>${day}${d.source === "masjid" || (S.setup || {}).source === "city" ? "" : " *"}</td>${PRAYERS.map(p => `<td>${hhmm24(d.times[p]).replace(" AM","a").replace(" PM","p")}</td>`).join("")}</tr>`;
       }).join("");
   } catch (e) {}
   loadDevices(false);

@@ -2,7 +2,7 @@
 
 Standard astronomical method (sun declination + equation of time), with
 fixed-angle methods (ISNA, MWL, etc.), Standard or Hanafi Asr, and
-high-latitude adjustments for northern cities like Calgary.
+high-latitude adjustments for northern cities.
 
 A masjid timetable (timetable.csv) can override the calculated times;
 see load_timetable() and times_for_date().
@@ -29,9 +29,15 @@ METHODS = {
     "karachi": (18.0, 18.0, None, None),
     "makkah": (18.5, None, 90, None),
     "fcna13": (13.0, 13.0, None, None),
-    # Fajr 90 min before sunrise, Isha 90 min after Maghrib. Matches Akram Jomaa's
-    # December 2026 timetable to within a minute; used only when no synced
-    # masjid times are available.
+    "dubai": (18.2, 18.2, None, None),
+    "kuwait": (18.0, 17.5, None, None),
+    "qatar": (18.0, None, 90, None),
+    "singapore": (20.0, 18.0, None, None),
+    "turkey": (18.0, 17.0, None, None),
+    "france": (12.0, 12.0, None, None),
+    "russia": (16.0, 15.0, None, None),
+    # Fajr 90 min before sunrise, Isha 90 min after Maghrib (a timetable style
+    # some masjids use in winter).
     "fixed90": (15.0, None, 90, 90),
 }
 
@@ -188,6 +194,68 @@ class Calculator:
             minutes = int(math.floor(hours * 60 + 0.5))
             out[name] = base + dt.timedelta(minutes=minutes)
         return out
+
+
+METHOD_LABELS = {
+    "isna": "ISNA (North America)",
+    "mwl": "Muslim World League",
+    "egypt": "Egyptian General Authority",
+    "karachi": "University of Islamic Sciences, Karachi",
+    "makkah": "Umm al-Qura, Makkah",
+    "dubai": "Dubai",
+    "kuwait": "Kuwait",
+    "qatar": "Qatar",
+    "singapore": "Singapore / Malaysia / Indonesia",
+    "turkey": "Turkey (Diyanet)",
+    "france": "France (UOIF, 12\u00b0)",
+    "russia": "Russia",
+    "fcna13": "13\u00b0 Fajr and Isha",
+    "fixed90": "Fajr and Isha 90 min from sunrise/sunset",
+}
+
+
+def autotune(lat, lng, tz_name, high_lat, timetable, days, min_days=5):
+    """Find the method, Asr and per-prayer offsets that best reproduce a masjid's
+    published times. Returns dict(method, asr, offsets, error) or None.
+
+    error is the average minutes off per prayer after offsets are applied.
+    """
+    days = [d for d in days if d in timetable]
+    if len(days) < min_days:
+        return None
+    best = None
+    for method in METHODS:
+        for asr in ("standard", "hanafi"):
+            calc = Calculator(lat, lng, tz_name, method, asr, high_lat)
+            diffs = {p: [] for p in PRAYERS}
+            for d in days:
+                row = timetable[d]
+                t = calc.times(d)
+                for p in PRAYERS:
+                    if row.get(p):
+                        try:
+                            pub = _parse_hhmm(d, row[p], calc.tz)
+                        except (ValueError, IndexError):
+                            continue
+                        diffs[p].append((pub - t[p]).total_seconds() / 60.0)
+            offsets, err, n = {}, 0.0, 0
+            for p, vals in diffs.items():
+                if not vals:
+                    offsets[p] = 0
+                    continue
+                vals.sort()
+                med = vals[len(vals) // 2]
+                off = int(round(max(-30, min(30, med))))
+                offsets[p] = off
+                err += sum(abs(v - off) for v in vals)
+                n += len(vals)
+            if not n:
+                continue
+            score = err / n
+            if best is None or score < best["error"] - 1e-9:
+                best = {"method": method, "asr": asr, "offsets": offsets,
+                        "error": round(score, 2)}
+    return best
 
 
 # --- masjid timetable override -------------------------------------------

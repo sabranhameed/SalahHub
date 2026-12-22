@@ -135,6 +135,8 @@ cat <<EOF
   Then tap Share → Add to Home Screen.
 ────────────────────────────────────────────
 
+Then, on the iPhone page, choose your masjid or your city.
+
 Next steps on this Mac mini:
   • If macOS asks to let "python3" or "caffeinate" control "Music", click OK.
     (Or allow it later in System Settings → Privacy & Security → Automation.)
