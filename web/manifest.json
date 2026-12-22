@@ -1,0 +1,9 @@
+{
+  "name": "Salah Hub",
+  "short_name": "Salah Hub",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f2a24",
+  "theme_color": "#0f2a24",
+  "icons": [{"src": "/icon.png", "sizes": "180x180", "type": "image/png"}]
+}

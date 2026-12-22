@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Salah Hub">
+<meta name="theme-color" content="#0f2a24">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>Salah Hub</title>
+<style>
+  :root {
+    --bg: #f5f1e8; --card: #fffdf8; --ink: #1c2421; --muted: #6b726e;
+    --line: #e6dfd0; --accent: #13574a; --accent-ink: #fff; --gold: #b8862b;
+    --danger: #a3392b; --soft: #e9f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c1714; --card: #13211d; --ink: #eef2ef; --muted: #93a19b;
+      --line: #22352f; --accent: #3fae94; --accent-ink: #06110e; --gold: #d8aa52;
+      --danger: #e2735f; --soft: #18302a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+  main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+  .hero { background: linear-gradient(160deg, #0f2a24, #13574a 70%, #1f6b5a);
+    color: #fff; border-radius: 0 0 28px 28px; padding: 28px 22px 26px; margin: calc(-1 * env(safe-area-inset-top)) 0 18px;
+    padding-top: calc(env(safe-area-inset-top) + 28px); }
+  .hero > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+  .hero .masjid { opacity: .8; font-size: 14px; letter-spacing: .02em; }
+  .hero .label { margin-top: 14px; font-size: 15px; opacity: .85; }
+  .hero .next { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
+  .hero .count { font-variant-numeric: tabular-nums; font-size: 18px; color: #f3d48f; }
+  .hero .badges { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.14); }
+  .badge.warn { background: #b8862b; color: #1c1408; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 22px 4px 8px; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row .name { flex: 1; font-weight: 600; }
+  .row .sub { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .row .time { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 74px; text-align: right; }
+  .row.is-next { background: var(--soft); }
+  .row.is-next .name::after { content: " • next"; color: var(--accent); font-size: 13px; font-weight: 600; }
+  .row.muted .name, .row.muted .time { color: var(--muted); font-weight: 500; }
+  .switch { position: relative; width: 50px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--line); border-radius: 99px; transition: .2s; }
+  .slider::before { content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; border: 0; border-radius: 14px; padding: 13px 14px; cursor: pointer;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  button.danger { background: var(--danger); color: #fff; border-color: transparent; }
+  button.small { padding: 7px 12px; border-radius: 10px; font-size: 14px; }
+  button:active { transform: scale(.98); }
+  .full { grid-column: 1 / -1; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select, input[type=text], input[type=number], input[type=password] {
+    font: inherit; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); max-width: 100%; }
+  .stack { padding: 14px 16px; border-top: 1px solid var(--line); }
+  .stack:first-child { border-top: 0; }
+  .stack label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+  .stack label span { color: var(--muted); font-weight: 500; }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 4px 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .chip { padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px;
+    background: var(--bg); cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .q-item { padding: 14px 16px; border-top: 1px solid var(--line); }
+  .q-item:first-child { border-top: 0; }
+  .q-top { display: flex; gap: 10px; align-items: center; }
+  .q-top input[type=text] { flex: 1; min-width: 0; }
+  .q-grid input, .q-grid select { width: 100%; min-width: 0; }
+  .q-grid { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 6px; }
+  .q-grid span { color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 9px 6px; text-align: center; border-top: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; border-top: 0; font-size: 12px; }
+  td:first-child, th:first-child { text-align: left; padding-left: 14px; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px);
+    transform: translateX(-50%) translateY(120px); background: #1c2421; color: #fff;
+    padding: 11px 18px; border-radius: 14px; transition: .25s; z-index: 9; max-width: 90vw; font-size: 14px; opacity: 0; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #pin { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center;
+    justify-content: center; z-index: 10; }
+  #pin .box { text-align: center; padding: 24px; }
+  #pin input { font-size: 28px; text-align: center; letter-spacing: .3em; width: 180px; margin: 16px 0; }
+  .warnings .row { color: var(--gold); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="pin"><div class="box">
+  <h1 style="margin:0">Salah Hub</h1>
+  <p class="note">Enter the PIN shown when you installed Salah Hub.</p>
+  <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code"><br>
+  <button class="primary" onclick="savePin()">Unlock</button>
+</div></div>
+
+<div class="hero">
+  <div class="masjid" id="masjid">Salah Hub</div>
+  <div class="label" id="nextLabel">Next prayer</div>
+  <div class="next" id="nextName">—</div>
+  <div class="count" id="countdown"></div>
+  <div class="badges" id="badges"></div>
+</div>
+
+<main>
+  <h2>Today</h2>
+  <div class="card" id="times"></div>
+  <p class="note">Switches turn the adhan on or off for each prayer.</p>
+
+  <h2>Quick actions</h2>
+  <div class="actions">
+    <button class="danger full" onclick="stopAll()">Stop playback</button>
+    <button onclick="play('adhan')">Test adhan</button>
+    <button onclick="play('fajr')">Test Fajr adhan</button>
+    <button onclick="play('reminder')">Test reminder</button>
+    <button id="pauseBtn" onclick="togglePause()">Pause 3 hours</button>
+  </div>
+
+  <div id="warnWrap" style="display:none">
+    <h2>Needs attention</h2>
+    <div class="card warnings" id="warnings"></div>
+  </div>
+
+  <h2>Coming up today</h2>
+  <div class="card" id="events"></div>
+
+  <h2>Quran</h2>
+  <div class="card" id="quranFiles"></div>
+  <p class="note">Add recitations to the <b>media/quran</b> folder in SalahHub on the Mac mini.</p>
+
+  <h2>Quran schedule</h2>
+  <div class="card" id="schedule"></div>
+  <div class="actions" style="margin-top:10px">
+    <button onclick="addSchedule()">Add schedule</button>
+    <button class="primary" onclick="saveSchedule()">Save schedule</button>
+  </div>
+  <p class="note">Time can be a clock time like <b>09:00</b> or relative to a prayer like <b>fajr+30</b> or <b>maghrib-20</b>.</p>
+
+  <h2>Speaker &amp; volume</h2>
+  <div class="card">
+    <div class="stack" style="padding-bottom:6px">
+      <label>Play on <span><a href="#" onclick="loadDevices(true);return false" style="color:var(--accent)">Refresh</a></span></label>
+      <div class="sub" style="color:var(--muted);font-size:13px">Turn on every speaker that should play. They play together.</div>
+    </div>
+    <div id="speakers"></div>
+    <div class="stack"><label>Adhan <span id="v-adhan"></span></label>
+      <input type="range" min="0" max="100" data-vol="adhan"></div>
+    <div class="stack"><label>Fajr adhan <span id="v-fajr"></span></label>
+      <input type="range" min="0" max="100" data-vol="fajr"></div>
+    <div class="stack"><label>Reminder chime <span id="v-reminder"></span></label>
+      <input type="range" min="0" max="100" data-vol="reminder"></div>
+    <div class="stack"><label>Quran <span id="v-quran"></span></label>
+      <input type="range" min="0" max="100" data-vol="quran"></div>
+  </div>
+
+  <h2>Reminder before prayer</h2>
+  <div class="card">
+    <div class="row"><div class="name">Play a chime before each prayer</div>
+      <label class="switch"><input type="checkbox" id="remOn"><span class="slider"></span></label></div>
+    <div class="row"><div class="name">Minutes before</div>
+      <input type="number" id="remMin" min="1" max="60" style="width:80px"></div>
+  </div>
+
+  <h2>Mac mini</h2>
+  <div class="card">
+    <div class="row"><div class="name">Wake the Mac before prayers
+      <div class="sub" id="wakeStatus"></div></div>
+      <label class="switch"><input type="checkbox" id="wakeOn"><span class="slider"></span></label></div>
+  </div>
+  <p class="note">If the Mac mini is put to sleep, it wakes itself 3 minutes before each adhan, reminder and scheduled recitation.</p>
+
+  <h2>Masjid times</h2>
+  <div class="card">
+    <div class="row"><div class="name">Download from the masjid automatically
+      <div class="sub" id="syncStatus"></div></div>
+      <label class="switch"><input type="checkbox" id="syncOn"><span class="slider"></span></label></div>
+    <div class="stack"><button style="width:100%" onclick="syncNow()">Update masjid times now</button></div>
+  </div>
+  <p class="note" id="sourceNote"></p>
+
+  <h2>Fine-tune estimated times</h2>
+  <div class="card" id="offsets"></div>
+  <p class="note">Only used on days the masjid's own times aren't available yet.</p>
+
+  <h2>This week</h2>
+  <div class="card"><table id="week"></table></div>
+  <p class="note">* Estimated: the masjid hasn't published that day yet.</p>
+
+  <p class="note" id="footer" style="text-align:center;margin-top:24px"></p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const PRAYERS = ["fajr","dhuhr","asr","maghrib","isha"];
+const NAMES = {fajr:"Fajr",sunrise:"Sunrise",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha"};
+const DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+let S = null, nextAt = null, schedule = [], quranFiles = [], dirty = false;
+
+function pin() { try { return localStorage.getItem("salahhub-pin") || ""; } catch (e) { return window._pin || ""; } }
+function savePin() {
+  const v = document.getElementById("pinInput").value.trim();
+  try { localStorage.setItem("salahhub-pin", v); } catch (e) { window._pin = v; }
+  document.getElementById("pin").style.display = "none";
+  refresh(); loadExtras();
+}
+async function api(path, body) {
+  const opts = { headers: { "X-PIN": pin() } };
+  if (body !== undefined) { opts.method = "POST"; opts.body = JSON.stringify(body);
+    opts.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opts);
+  if (r.status === 401) { document.getElementById("pin").style.display = "flex"; throw new Error("PIN needed"); }
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+function toast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function hhmm(iso) {
+  const [h, m] = iso.slice(11, 16).split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM"; const h12 = ((h + 11) % 12) + 1;
+  return h12 + ":" + String(m).padStart(2, "0") + " " + ap;
+}
+function hhmm24(s) { return hhmm("0000-00-00T" + s); }
+function wakeText(s) {  // pmset format MM/DD/YY HH:MM:SS
+  const m = s.match(/^(\d\d)\/(\d\d)\/(\d\d) (\d\d):(\d\d)/); if (!m) return s;
+  const d = new Date(2000 + +m[3], m[1] - 1, +m[2]);
+  return d.toLocaleDateString([], {weekday: "short"}) + " " + hhmm24(m[4] + ":" + m[5]);
+}
+function iqamaText(s) { return s.startsWith("Jumuah") ? "Jumuah " + hhmm24(s.split(" ")[1]) : hhmm24(s); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function refresh() {
+  try { S = await api("/api/state"); } catch (e) { return; }
+  render();
+}
+function render() {
+  document.getElementById("masjid").textContent = (S.masjid || "Salah Hub") + " · " + S.location;
+  if (S.next_prayer) {
+    document.getElementById("nextName").textContent = S.next_prayer.name + " · " + hhmm(S.next_prayer.at);
+    nextAt = new Date(S.next_prayer.at);
+  }
+  const b = [];
+  b.push(S.source === "masjid" ? "Masjid times" : "Estimated times (masjid times not downloaded yet)");
+  b.push(S.speakers.length ? "🔊 " + S.speakers.join(", ") : "No HomePod selected");
+  if (S.paused) b.push("⏸ Paused");
+  document.getElementById("badges").innerHTML = b.map((x, i) =>
+    `<span class="badge ${(!S.speakers.length && i === 1) || x.startsWith("⏸") ? "warn" : ""}">${esc(x)}</span>`).join("");
+
+  const nextKey = S.next_prayer && S.next_prayer.at.slice(0,10) === S.now.slice(0,10) ? S.next_prayer.key : null;
+  document.getElementById("times").innerHTML = S.times.map(t => `
+    <div class="row ${t.key === nextKey ? "is-next" : ""} ${t.enabled === false || t.key === "sunrise" ? "muted" : ""}">
+      <div class="name">${t.name}${t.iqama ? `<div class="sub">Iqama ${iqamaText(t.iqama)}</div>` : ""}</div>
+      <div class="time">${hhmm(t.at)}</div>
+      ${t.key === "sunrise" ? '<div style="width:50px"></div>' :
+        `<label class="switch"><input type="checkbox" ${t.enabled ? "checked" : ""}
+          onchange="saveSettings({enabled:{${t.key}:this.checked}})"><span class="slider"></span></label>`}
+    </div>`).join("");
+
+  const nowMs = new Date(S.now).getTime();
+  const upcoming = S.today_events.filter(e => new Date(e.at).getTime() > nowMs);
+  document.getElementById("events").innerHTML = upcoming.length ? upcoming.map(e =>
+    `<div class="row"><div class="name">${esc(e.label)}</div><div class="time">${hhmm(e.at)}</div></div>`).join("")
+    : `<div class="row"><div class="name sub">Nothing else today</div></div>`;
+
+  for (const k of ["adhan","fajr","reminder","quran"]) {
+    const el = document.querySelector(`[data-vol="${k}"]`);
+    if (document.activeElement !== el) el.value = S.volumes[k];
+    document.getElementById("v-" + k).textContent = S.volumes[k] + "%";
+  }
+  document.getElementById("remOn").checked = !!S.reminder.enabled;
+  if (document.activeElement !== document.getElementById("remMin"))
+    document.getElementById("remMin").value = S.reminder.minutes;
+  document.getElementById("pauseBtn").textContent = S.paused ? "Resume" : "Pause 3 hours";
+
+  document.getElementById("offsets").innerHTML = PRAYERS.map(p => `
+    <div class="row"><div class="name">${NAMES[p]} <div class="sub">minutes to add or subtract</div></div>
+      <input type="number" min="-60" max="60" value="${S.offsets[p]}" style="width:80px"
+        onchange="saveSettings({offsets:{${p}:Number(this.value)}})"></div>`).join("");
+  const wk = (S.wake || {}), ws = wk.status || {};
+  document.getElementById("wakeOn").checked = !!wk.enabled;
+  document.getElementById("wakeStatus").textContent = !wk.enabled ? "Off"
+    : !ws.at ? "Setting up…"
+    : ws.ok ? (ws.next ? "Next wake " + wakeText(ws.next) : "No wakes needed right now")
+    : ws.message;
+  const sy = S.sync || {};
+  document.getElementById("syncOn").checked = !!S.sync_enabled;
+  document.getElementById("syncStatus").textContent = !sy.at ? "Not downloaded yet"
+    : (sy.ok ? "Updated " + new Date(sy.at).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})
+             : "Last try failed: " + sy.message) + (sy.through ? " · times through " + new Date(sy.through + "T12:00:00").toLocaleDateString([], {month:"short", day:"numeric"}) : "");
+  document.getElementById("sourceNote").textContent = S.source === "masjid"
+    ? `Today uses ${S.masjid}'s own adhan times. Salah Hub checks for new days twice a day and keeps every day it has downloaded.`
+    : `Today's times are estimated (Fajr 90 min before sunrise, Isha 90 min after Maghrib, like the masjid's winter timetable) until the masjid's own times are downloaded.`;
+
+  const w = [];
+  if (!S.files.adhan) w.push("Add your adhan recording as media/adhan.mp3 (the chime plays until then).");
+  if (!S.files.fajr) w.push("Optional: add a Fajr adhan as media/adhan_fajr.mp3 (otherwise the regular adhan plays).");
+  if (!S.speakers.length) w.push("Choose your HomePod(s) under Speaker & volume.");
+  renderSpeakers();
+  if (S.dry_run) w.push("Demo mode: no Music app found, so nothing will actually play.");
+  if (S.last_event && !S.last_event.ok) w.push("Last event failed: " + S.last_event.label + " — " + S.last_event.message);
+  document.getElementById("warnWrap").style.display = w.length ? "" : "none";
+  document.getElementById("warnings").innerHTML = w.map(x => `<div class="row">${esc(x)}</div>`).join("");
+
+  if (!dirty) {
+    schedule = JSON.parse(JSON.stringify(S.quran_schedule)); renderSchedule();
+  }
+  const le = S.last_event;
+  document.getElementById("footer").textContent = le ? `Last: ${le.label} at ${hhmm(le.at)}` : "Salah Hub is running";
+}
+function tickCountdown() {
+  if (!nextAt) return;
+  let s = Math.max(0, Math.floor((nextAt - Date.now()) / 1000));
+  if (s === 0) { refresh(); }
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60;
+  document.getElementById("countdown").textContent = "in " + (h ? h + "h " : "") + m + "m " + String(s).padStart(2,"0") + "s";
+}
+
+async function saveSettings(obj) {
+  try { S = await api("/api/settings", obj); render(); toast("Saved"); } catch (e) { toast(e.message); }
+}
+async function play(kind, file) {
+  try { const r = await api("/api/play", {kind, file}); toast(r.message); } catch (e) { toast(e.message); }
+}
+async function syncNow() {
+  toast("Checking the masjid's times…");
+  try { const r = await api("/api/sync", {}); toast(r.message); refresh(); loadExtras(); } catch (e) { toast(e.message); }
+}
+async function stopAll() { try { await api("/api/stop", {}); toast("Stopped"); } catch (e) { toast(e.message); } }
+function togglePause() { saveSettings({pause_hours: S.paused ? 0 : 3}); }
+
+let devices = [];
+async function loadDevices(refreshing) {
+  try {
+    devices = await api("/api/devices");
+    renderSpeakers();
+    if (refreshing) toast(devices.length + " speakers found");
+  } catch (e) { if (refreshing) toast(e.message); }
+}
+function renderSpeakers() {
+  const cur = S ? S.speakers : [];
+  const all = devices.concat(cur.filter(d => !devices.includes(d)));
+  document.getElementById("speakers").innerHTML = all.length ? all.map((d, i) => `
+    <div class="row"><div class="name">${esc(d)}${devices.includes(d) ? "" : '<div class="sub">Not found right now</div>'}</div>
+      <label class="switch"><input type="checkbox" data-spk="${i}" ${cur.includes(d) ? "checked" : ""}
+        onchange="toggleSpeaker(${i}, this.checked)"><span class="slider"></span></label></div>`).join("")
+    : `<div class="row"><div class="name sub">No speakers found yet. Tap Refresh.</div></div>`;
+  renderSpeakers.all = all;
+}
+function toggleSpeaker(i, on) {
+  const name = renderSpeakers.all[i];
+  const set = new Set(S.speakers);
+  on ? set.add(name) : set.delete(name);
+  saveSettings({speakers: renderSpeakers.all.filter(d => set.has(d))});
+}
+async function loadExtras() {
+  try {
+    quranFiles = await api("/api/quran");
+    document.getElementById("quranFiles").innerHTML = quranFiles.length ? quranFiles.map(f => `
+      <div class="row"><div class="name">${esc(f.replace(/\.[^.]+$/, ""))}</div>
+      <button class="small" onclick='play("quran", ${JSON.stringify(f)})'>Play</button></div>`).join("")
+      : `<div class="row"><div class="name sub">No recitations yet</div></div>`;
+    renderSchedule();
+    const week = await api("/api/week");
+    document.getElementById("week").innerHTML = "<tr><th>Day</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>" +
+      week.map(d => {
+        const day = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, {weekday:"short", day:"numeric"});
+        return `<tr><td>${day}${d.source === "masjid" ? "" : " *"}</td>${PRAYERS.map(p => `<td>${hhmm24(d.times[p]).replace(" AM","a").replace(" PM","p")}</td>`).join("")}</tr>`;
+      }).join("");
+  } catch (e) {}
+  loadDevices(false);
+}
+
+function renderSchedule() {
+  const el = document.getElementById("schedule");
+  if (!schedule.length) { el.innerHTML = `<div class="row"><div class="name sub">No scheduled recitations</div></div>`; return; }
+  el.innerHTML = schedule.map((q, i) => {
+    const days = q.days || DAYS;
+    const fileOpts = ['<option value="">— file —</option>'].concat(quranFiles.map(f =>
+      `<option ${q.file && q.file.endsWith("/" + f) ? "selected" : ""}>${esc(f)}</option>`));
+    if (q.file && !quranFiles.some(f => q.file.endsWith("/" + f)))
+      fileOpts.push(`<option selected value="${esc(q.file.split("/").pop())}">${esc(q.file.split("/").pop())} (missing)</option>`);
+    return `<div class="q-item">
+      <div class="q-top">
+        <input type="text" value="${esc(q.name || "")}" oninput="schedule[${i}].name=this.value;dirty=true">
+        <label class="switch"><input type="checkbox" ${q.enabled !== false ? "checked" : ""}
+          onchange="schedule[${i}].enabled=this.checked;dirty=true"><span class="slider"></span></label>
+      </div>
+      <div class="chips">${DAYS.map(d => `<span class="chip ${days.includes(d) ? "on" : ""}"
+        onclick="toggleDay(${i},'${d}')">${d[0].toUpperCase() + d.slice(1)}</span>`).join("")}</div>
+      <div class="q-grid">
+        <span>Time</span><input type="text" value="${esc(q.at || "")}" placeholder="09:00 or fajr+30" oninput="schedule[${i}].at=this.value;dirty=true">
+        <span>Recitation</span><select onchange="schedule[${i}].file=this.value;delete schedule[${i}].playlist;dirty=true">${fileOpts.join("")}</select>
+        <span>Or playlist</span><input type="text" value="${esc(q.playlist || "")}" placeholder="Apple Music playlist name" oninput="schedule[${i}].playlist=this.value;dirty=true">
+      </div>
+      <div style="margin-top:10px"><button class="small" onclick="schedule.splice(${i},1);dirty=true;renderSchedule()">Remove</button></div>
+    </div>`;
+  }).join("");
+}
+function toggleDay(i, d) {
+  const days = new Set(schedule[i].days || DAYS);
+  days.has(d) ? days.delete(d) : days.add(d);
+  schedule[i].days = DAYS.filter(x => days.has(x)); dirty = true; renderSchedule();
+}
+function addSchedule() { schedule.push({name: "Quran", enabled: true, days: ["fri"], at: "09:00"}); dirty = true; renderSchedule(); }
+function saveSchedule() { dirty = false; saveSettings({quran_schedule: schedule}); }
+
+document.querySelectorAll("[data-vol]").forEach(el => {
+  el.addEventListener("input", () => document.getElementById("v-" + el.dataset.vol).textContent = el.value + "%");
+  el.addEventListener("change", () => saveSettings({volumes: {[el.dataset.vol]: Number(el.value)}}));
+});
+document.getElementById("wakeOn").addEventListener("change", e => saveSettings({wake: {enabled: e.target.checked}}));
+document.getElementById("syncOn").addEventListener("change", e => saveSettings({masjid_sync: {enabled: e.target.checked}}));
+document.getElementById("remOn").addEventListener("change", e => saveSettings({reminder: {enabled: e.target.checked}}));
+document.getElementById("remMin").addEventListener("change", e => saveSettings({reminder: {minutes: Number(e.target.value)}}));
+
+refresh().then(loadExtras);
+setInterval(tickCountdown, 1000);
+setInterval(refresh, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

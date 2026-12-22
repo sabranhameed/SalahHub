@@ -1,0 +1,15 @@
+# Your own settings and data (created on the Mac mini)
+config.json
+state.json
+timetable.csv
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Your own audio (keep the included chime)
+media/*
+!media/chime.wav
+!media/quran/
+media/quran/*
+!media/quran/.gitkeep
